@@ -1,0 +1,48 @@
+{
+  "name": "dead-city-last-light",
+  "private": true,
+  "main": "electron/main.cjs",
+  "version": "1.0.0",
+  "description": "Dead City - 3D zombie survival game",
+  "author": "Dead City Team",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "start": "bun server/index.js",
+    "electron:dev": "npm run build && npx electron .",
+    "electron:build": "npm run build && npx electron-builder --win",
+    "electron:icon": "npx electron scripts/make-icon.cjs",
+    "test:desktop": "node scripts/test-desktop.mjs",
+    "test:coop": "node scripts/test-coop.mjs"
+  },
+  "dependencies": {
+    "three": "^0.169.0",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "vite": "^5.4.8"
+  },
+  "build": {
+    "appId": "com.deadcity.game",
+    "productName": "Dead City",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "server/core.js",
+      "package.json",
+      "!node_modules/**/{test,docs,example,examples}/**"
+    ],
+    "compression": "maximum",
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    }
+  }
+}

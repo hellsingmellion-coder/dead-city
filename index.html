@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dead City: Last Light</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='50' font-size='50'>☣</text></svg>" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top-left">
+        <div class="location" id="locationName">GREYSTONE DISTRICT</div>
+        <div class="objective" id="missionTracker">
+          <div class="obj-tag">MISSION</div>
+          <div class="obj-name" id="missionName">—</div>
+          <div class="obj-desc" id="missionDesc">—</div>
+          <div class="obj-progress"><div id="missionBar"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="stat-row"><span>KILLS</span><b id="killCount">0</b></div>
+        <div class="unlock-row">
+          <span id="unlockLabel">NEXT WEAPON</span>
+          <span id="unlockProgress">0 / 20</span>
+        </div>
+        <div class="thinbar"><div id="unlockBar"></div></div>
+        <div class="stat-row small"><span>SKILL POINTS</span><b id="skillPoints">0</b></div>
+        <div class="fps-counter" id="fpsCounter">0 FPS</div>
+      </div>
+
+      <div id="bossBar" class="hidden">
+        <div class="boss-name" id="bossName">THE GOLIATH</div>
+        <div class="boss-track"><div id="bossFill"></div></div>
+      </div>
+
+      <div id="marker" class="hidden"><div class="marker-diamond"></div><div class="marker-text" id="markerText">OBJECTIVE</div></div>
+      <div id="crosshair">
+        <span class="ch-dot"></span>
+        <span class="ch-line l"></span><span class="ch-line r"></span>
+        <span class="ch-line t"></span><span class="ch-line b"></span>
+      </div>
+      <div id="hitMarker"></div>
+      <div id="damageVignette"></div>
+      <div id="lowHealth"></div>
+
+      <div class="hud-bottom-left">
+        <div class="vitals">
+          <div class="vital-label"><span>VITALS</span><span id="healthText">100</span></div>
+          <div class="bar health"><div id="healthFill"></div></div>
+          <div class="bar stamina"><div id="staminaFill"></div></div>
+        </div>
+        <div class="abilities" id="abilityBar">
+          <div class="ability" data-ability="melee"><span>F</span><b>MELEE</b></div>
+          <div class="ability locked" data-ability="dodge"><span>V</span><b>DODGE</b></div>
+          <div class="ability locked" data-ability="slide"><span>CTRL</span><b>SLIDE</b></div>
+          <div class="ability locked" data-ability="rage"><span>G</span><b>RAGE</b></div>
+          <div class="ability locked" data-ability="shock"><span>H</span><b>PULSE</b></div>
+          <div class="ability locked" data-ability="heal"><span>X</span><b>MEDKIT</b></div>
+        </div>
+      </div>
+
+      <div class="hud-bottom-right">
+        <div class="weapon-panel">
+          <div class="weapon-meta"><span id="weaponClass">SIDEARM</span><span id="ammoReserve">∞</span></div>
+          <div class="weapon-name" id="weaponName">M1911 PISTOL</div>
+          <div class="ammo"><b id="ammoMag">12</b><span>/</span><span id="ammoReserveBig">∞</span></div>
+          <div class="reload-hint" id="reloadHint"></div>
+          <div id="reloadBarWrap"><div id="reloadBar"></div></div>
+        </div>
+        <div class="weapon-slots" id="weaponSlots"></div>
+      </div>
+
+      <div id="minimapWrap">
+        <canvas id="minimap" width="220" height="220"></canvas>
+        <div class="compass" id="compass">N</div>
+        <div class="map-label">GREYSTONE</div>
+      </div>
+
+      <div id="notifications"></div>
+      <div id="interactPrompt" class="hidden"><b>E</b><span id="interactText">INTERACT</span></div>
+      <div id="damageNumbers"></div>
+    </div>
+
+    <!-- Start screen -->
+    <div id="startScreen" class="screen">
+      <div class="vignette"></div>
+      <div class="start-wrap">
+        <div class="eyebrow">A FREE OPEN-WORLD SURVIVAL SHOOTER</div>
+        <h1>DEAD<span>CITY</span></h1>
+        <div class="subtitle">LAST LIGHT</div>
+        <p class="tagline">The city is gone. The dead are not.<br/>Loot. Upgrade. Survive.</p>
+        <div class="start-actions">
+          <button id="btnStart" class="btn primary">ENTER THE CITY</button>
+          <button id="btnHow" class="btn">CONTROLS</button>
+          <button id="btnSettings" class="btn">SETTINGS</button>
+        </div>
+        <div class="online-box">
+          <div class="online-title">PLAY WITH FRIENDS</div>
+          <div class="online-row">
+            <input id="netName" maxlength="14" placeholder="YOUR NAME" value="SURVIVOR" />
+            <input id="netRoom" maxlength="6" placeholder="ROOM CODE" />
+          </div>
+          <div class="online-row">
+            <button id="btnHost" class="btn small">HOST ROOM</button>
+            <button id="btnJoin" class="btn small">JOIN ROOM</button>
+          </div>
+          <div class="online-row">
+            <button id="btnShare" class="btn small">SHARE ON LAN</button>
+          </div>
+          <div class="online-status" id="netStatus">Host a room and send the code to your friends.</div>
+        </div>
+        <div class="start-stats" id="startStats"></div>
+        <div class="legal">Free software. No downloads. Progress saves on this device.</div>
+      </div>
+      <div id="controlsCard" class="card hidden">
+        <h3>FIELD MANUAL</h3>
+        <div class="ctrl-grid">
+          <div><kbd>W A S D</kbd><span>Move</span></div>
+          <div><kbd>MOUSE</kbd><span>Look / aim</span></div>
+          <div><kbd>LMB</kbd><span>Fire</span></div>
+          <div><kbd>RMB</kbd><span>Aim down sights</span></div>
+          <div><kbd>R</kbd><span>Reload</span></div>
+          <div><kbd>SHIFT</kbd><span>Sprint</span></div>
+          <div><kbd>SPACE</kbd><span>Jump</span></div>
+          <div><kbd>CTRL</kbd><span>Slide</span></div>
+          <div><kbd>V</kbd><span>Dodge roll</span></div>
+          <div><kbd>F</kbd><span>Melee</span></div>
+          <div><kbd>1–8</kbd><span>Weapons</span></div>
+          <div><kbd>E</kbd><span>Loot / climb</span></div>
+          <div><kbd>Q</kbd><span>Swap shoulder</span></div>
+          <div><kbd>TAB</kbd><span>Upgrades</span></div>
+          <div><kbd>ESC</kbd><span>Pause</span></div>
+        </div>
+        <p class="hint">Kill zombies to unlock weapons and skill points. Spend points in the UPGRADES menu. Find supply crates for ammo and health.</p>
+        <button id="btnCloseHow" class="btn">BACK</button>
+      </div>
+    </div>
+
+    <!-- Upgrade screen -->
+    <div id="upgradeScreen" class="screen overlay hidden">
+      <div class="panel upgrades-panel">
+        <div class="panel-head">
+          <div>
+            <div class="eyebrow">SURVIVOR LOADOUT</div>
+            <h2>SKILL UPGRADES</h2>
+          </div>
+          <div class="points-box">POINTS <b id="upPoints">0</b></div>
+          <button class="btn close" id="btnCloseUpgrades">CLOSE [TAB]</button>
+        </div>
+        <div class="upgrade-tabs" id="upgradeTabs"></div>
+        <div class="upgrade-grid" id="upgradeGrid"></div>
+        <div class="panel-foot">Changes apply immediately. Upgrades are saved on this device.</div>
+      </div>
+    </div>
+
+    <!-- Weapon screen -->
+    <div id="weaponScreen" class="screen overlay hidden">
+      <div class="panel weapon-panel-screen">
+        <div class="panel-head">
+          <div>
+            <div class="eyebrow">ARMORY</div>
+            <h2>WEAPON SELECT</h2>
+          </div>
+          <button class="btn close" id="btnCloseWeapons">CLOSE [I]</button>
+        </div>
+        <div class="armory-grid" id="armoryGrid"></div>
+      </div>
+    </div>
+
+    <!-- Pause -->
+    <div id="pauseScreen" class="screen overlay hidden">
+      <div class="panel pause-panel">
+        <div class="eyebrow">SURVIVAL PAUSED</div>
+        <h2>DEAD CITY</h2>
+        <button class="btn primary" id="btnResume">RESUME</button>
+        <button class="btn" id="btnSettingsPause">SETTINGS</button>
+        <button class="btn" id="btnUpgradesPause">UPGRADES</button>
+        <button class="btn" id="btnArmoryPause">ARMORY</button>
+        <button class="btn" id="btnSaveQuit">SAVE &amp; QUIT</button>
+        <button class="btn" id="btnExitGame">EXIT TO MENU</button>
+        <button class="btn" id="btnQuitGame">QUIT GAME</button>
+        <div class="pause-stats" id="pauseStats"></div>
+      </div>
+    </div>
+
+    <!-- Game over -->
+    <div id="deathScreen" class="screen overlay hidden">
+      <div class="death-wrap">
+        <div class="eyebrow">SIGNAL LOST</div>
+        <h1>YOU DIED</h1>
+        <p id="deathSummary">The city claims another survivor.</p>
+        <button class="btn primary" id="btnRespawn">REDEPLOY</button>
+        <button class="btn" id="btnNewRun">NEW RUN</button>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div id="settingsScreen" class="screen overlay hidden">
+      <div class="panel settings-panel">
+        <div class="panel-head">
+          <div>
+            <div class="eyebrow">OPTIONS</div>
+            <h2>SETTINGS</h2>
+          </div>
+          <button class="btn close" id="btnCloseSettings">CLOSE [ESC]</button>
+        </div>
+        <div class="settings-grid">
+          <div class="set-row">
+            <label>MOUSE SENSITIVITY</label>
+            <input type="range" id="setSens" min="0.001" max="0.005" step="0.0001" />
+            <span id="setSensVal">0.0022</span>
+          </div>
+          <div class="set-row">
+            <label>INVERT Y AXIS</label>
+            <button class="btn small" id="setInvertY">OFF</button>
+          </div>
+          <div class="set-row">
+            <label>QUALITY</label>
+            <div class="set-opts">
+              <button class="btn small" data-q="low">LOW</button>
+              <button class="btn small" data-q="medium">MED</button>
+              <button class="btn small" data-q="high">HIGH</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <label>AUTO QUALITY</label>
+            <button class="btn small" id="setAutoQ">ON</button>
+          </div>
+          <div class="set-row">
+            <label>AUDIO</label>
+            <button class="btn small" id="setMute">SOUND ON</button>
+          </div>
+          <div class="set-row">
+            <label>VOLUME</label>
+            <input type="range" id="setVol" min="0" max="1" step="0.05" />
+            <span id="setVolVal">50%</span>
+          </div>
+          <div class="set-row">
+            <label>AMBIENT</label>
+            <input type="range" id="setAmbient" min="0" max="1" step="0.05" />
+            <span id="setAmbientVal">100%</span>
+          </div>
+        </div>
+        <div class="panel-foot">Settings are saved on this device.</div>
+        <div class="settings-actions">
+          <button class="btn primary" id="btnExitGameSettings">EXIT TO MENU</button>
+          <button class="btn" id="btnQuitGameSettings">QUIT GAME</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="loading" class="screen">
+      <div class="load-inner"><div class="load-mark">☣</div><div id="loadText">BUILDING THE DEAD CITY…</div></div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
