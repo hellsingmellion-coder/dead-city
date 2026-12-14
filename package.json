@@ -2,7 +2,7 @@
   "name": "dead-city-last-light",
   "private": true,
   "main": "electron/main.cjs",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Dead City - 3D zombie survival game",
   "author": "Dead City Team",
   "type": "module",

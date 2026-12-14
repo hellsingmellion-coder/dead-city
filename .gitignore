@@ -4,3 +4,4 @@ release/
 .freebuff/
 .cloud-attachments/
 *.log
+.tmp-*

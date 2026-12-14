@@ -54,6 +54,9 @@ class Game {
     this.lastHudDistrict = 0;
     const params = new URLSearchParams(location.search);
     this.fresh = params.get('fresh') === '1';
+    // A friend who opens an internet link gets the room code filled in.
+    const roomParam = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    const nameParam = (params.get('name') || '').slice(0, 14);
     if (this.fresh) { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }
     this.saveData = this.fresh ? null : this.loadSave();
     if (this.saveData) {
@@ -77,6 +80,14 @@ class Game {
     this.missions = new Missions(this);
     this.ui = new UI(this);
     this.coop = new Coop(this);
+    if (roomParam) {
+      const roomEl = document.getElementById('netRoom');
+      if (roomEl && !roomEl.value) roomEl.value = roomParam;
+    }
+    if (nameParam) {
+      const nameEl = document.getElementById('netName');
+      if (nameEl && nameEl.value === 'SURVIVOR') nameEl.value = nameParam;
+    }
     this.ui.setProgress(this.kills, this.points);
     this.ui.updateMission(this.missions.mission, this.missions.progress, this.missions.timer, this.missions.mission?.duration);
 
@@ -214,6 +225,46 @@ class Game {
       this.ui.notify('CO-OP SERVER OFFLINE', 'Restart the game to start it', 'bad');
     } finally {
       if (btn) btn.disabled = false;
+    }
+  }
+
+  // Share the room with friends on other networks: the desktop app opens a
+  // free public link that serves this game and its co-op server.
+  async playOnline() {
+    const api = window.deadcity;
+    if (!api || !api.internetStart) {
+      this.ui.notify('DESKTOP APP ONLY', 'Install the game to make an internet link', 'warn');
+      return;
+    }
+    if (!this.coop.room) {
+      this.ui.notify('HOST A ROOM FIRST', 'Press HOST ROOM, then make the internet link', 'warn');
+      return;
+    }
+    const btn = document.getElementById('btnOnline');
+    if (btn) { btn.disabled = true; btn.textContent = 'STARTING LINK…'; }
+    try {
+      const state = await api.internetState();
+      if (state && state.on) {
+        await api.internetStop();
+        this.ui.internetUrl = '';
+        this.ui.notify('INTERNET LINK OFF', 'Friends outside your network cannot join', '');
+      } else {
+        this.ui.notify('MAKING THE LINK', 'First time downloads a helper. Wait about a minute.', 'warn');
+        const res = await api.internetStart();
+        if (res && res.ok) {
+          this.ui.internetUrl = res.url;
+          const link = `${res.url}/?room=${this.coop.room}`;
+          this.ui.notify('INTERNET LINK READY', 'Send this link: ' + link, 'good');
+          try { navigator.clipboard?.writeText(link); } catch (e) { /* clipboard is optional */ }
+        } else {
+          this.ui.notify('INTERNET LINK FAILED', (res && res.error) || 'Check your internet connection', 'bad');
+        }
+      }
+    } catch (e) {
+      this.ui.notify('INTERNET LINK FAILED', 'Check your internet connection', 'bad');
+    } finally {
+      if (btn) btn.disabled = false;
+      this.ui.renderNetStatus();
     }
   }
 

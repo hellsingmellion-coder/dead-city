@@ -22,7 +22,7 @@ export class UI {
   constructor(game) {
     this.game = game;
     this.el = {};
-    for (const id of ['netName','netRoom','netStatus','btnHost','btnJoin','btnShare','hud','locationName','missionName','missionDesc','missionBar','killCount','unlockLabel','unlockProgress','unlockBar','skillPoints','bossBar','bossName','bossFill','marker','markerText','crosshair','hitMarker','damageVignette','lowHealth','healthText','healthFill','staminaFill','abilityBar','weaponClass','ammoReserve','weaponName','ammoMag','ammoReserveBig','reloadHint','reloadBarWrap','reloadBar','weaponSlots','minimap','compass','notifications','interactPrompt','interactText','damageNumbers','startScreen','btnStart','btnHow','btnSettings','controlsCard','btnCloseHow','startStats','upgradeScreen','upPoints','btnCloseUpgrades','upgradeTabs','upgradeGrid','weaponScreen','btnCloseWeapons','armoryGrid','pauseScreen','btnResume','btnSettingsPause','btnUpgradesPause','btnArmoryPause','btnSaveQuit','btnExitGame','btnExitGameSettings','btnQuitGame','btnQuitGameSettings','pauseStats','deathScreen','deathSummary','btnRespawn','btnNewRun','settingsScreen','btnCloseSettings','setSens','setSensVal','setInvertY','setMute','setVol','setVolVal','setAmbient','setAmbientVal','setAutoQ','fpsCounter','loading','loadText']) {
+    for (const id of ['netName','netRoom','netStatus','btnHost','btnJoin','btnShare','btnOnline','hud','locationName','missionName','missionDesc','missionBar','killCount','unlockLabel','unlockProgress','unlockBar','skillPoints','bossBar','bossName','bossFill','marker','markerText','crosshair','hitMarker','damageVignette','lowHealth','healthText','healthFill','staminaFill','abilityBar','weaponClass','ammoReserve','weaponName','ammoMag','ammoReserveBig','reloadHint','reloadBarWrap','reloadBar','weaponSlots','minimap','compass','notifications','interactPrompt','interactText','damageNumbers','startScreen','btnStart','btnHow','btnSettings','controlsCard','btnCloseHow','startStats','upgradeScreen','upPoints','btnCloseUpgrades','upgradeTabs','upgradeGrid','weaponScreen','btnCloseWeapons','armoryGrid','pauseScreen','btnResume','btnSettingsPause','btnUpgradesPause','btnArmoryPause','btnSaveQuit','btnExitGame','btnExitGameSettings','btnQuitGame','btnQuitGameSettings','pauseStats','deathScreen','deathSummary','btnRespawn','btnNewRun','settingsScreen','btnCloseSettings','setSens','setSensVal','setInvertY','setMute','setVol','setVolVal','setAmbient','setAmbientVal','setAutoQ','fpsCounter','loading','loadText']) {
       this.el[id] = $(id);
     }
     this.activeTab = 'MOVEMENT';
@@ -42,8 +42,13 @@ export class UI {
     this.setStartStats(game.saveData);
     this.updateWeapon(true);
     this.setProgress(0, 0);
+    this.internetUrl = '';
     if (location.protocol === 'file:') this.refreshShare();
     else if (this.el.btnShare) this.el.btnShare.classList.add('hidden');
+    if (location.protocol !== 'file:' || !window.deadcity) {
+      if (this.el.btnShare) this.el.btnShare.classList.add('hidden');
+      if (this.el.btnOnline) this.el.btnOnline.classList.add('hidden');
+    }
   }
 
   bind() {
@@ -52,6 +57,7 @@ export class UI {
     click('btnHost', () => this.game.hostCoop());
     click('btnJoin', () => this.game.joinCoop());
     click('btnShare', () => this.game.shareLan());
+    click('btnOnline', () => this.game.playOnline());
     click('btnHow', () => this.el.controlsCard.classList.remove('hidden'));
     click('btnCloseHow', () => this.el.controlsCard.classList.add('hidden'));
     click('btnSettings', () => this.game.openSettings());
@@ -117,10 +123,17 @@ export class UI {
     const btn = this.el.btnShare;
     const h = this.shareHealth;
     const sharing = !!(h && h.sharing);
+    const desktop = location.protocol === 'file:';
     if (btn) {
-      btn.classList.toggle('hidden', location.protocol !== 'file:');
+      btn.classList.toggle('hidden', !desktop);
       btn.classList.toggle('on', sharing);
       btn.textContent = sharing ? 'LAN SHARING ON' : 'SHARE ON LAN';
+    }
+    const online = this.el.btnOnline;
+    if (online) {
+      online.classList.toggle('hidden', !desktop || !window.deadcity);
+      online.classList.toggle('on', !!this.internetUrl);
+      online.textContent = this.internetUrl ? 'INTERNET LINK ON' : 'PLAY OVER INTERNET';
     }
     const room = this.netRoomCode;
     if (!room) return;
@@ -129,12 +142,16 @@ export class UI {
       this.el.netStatus.innerHTML = `${line}<br><span class="online-link">${location.origin}${location.pathname}?room=${room}</span>`;
       return;
     }
+    if (this.internetUrl) {
+      this.el.netStatus.innerHTML = `${line}<br><span class="online-link">Internet link: ${this.internetUrl}/?room=${room}</span>`;
+      return;
+    }
     const ip = sharing && h.lan && h.lan[0];
     const hint = !h
       ? 'Co-op server is not running'
       : ip
         ? `LAN link: http://${ip}:${h.port}/?room=${room}`
-        : 'This computer only. Press SHARE ON LAN to add friends.';
+        : 'This computer only. Press SHARE ON LAN or PLAY OVER INTERNET to add friends.';
     this.el.netStatus.innerHTML = `${line}<br><span class="online-link">${hint}</span>`;
   }
 
