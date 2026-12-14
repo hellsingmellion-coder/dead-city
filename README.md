@@ -7,7 +7,7 @@ A 3D zombie survival game for Windows. Play alone or with a friend.
 ## التنزيل / Download
 
 1. اضغط على **Releases** في يمين الصفحة.
-2. نزّل الملف `Dead City Setup 1.0.0.exe`.
+2. نزّل الملف `Dead.City.Setup.1.0.0.exe`.
 3. شغّل الملف. سيثبّت اللعبة على جهازك.
 
 Windows قد يعرض تحذيراً لأن الملف غير موقّع. اضغط **More info** ثم **Run anyway**.
